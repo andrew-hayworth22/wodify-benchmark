@@ -1,0 +1,19 @@
+{
+  "name": "wodify-bench",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "auth": "tsx --env-file=.env scripts/auth.ts",
+    "bench": "tsx --env-file=.env scripts/bench.ts",
+    "summarize": "tsx --env-file=.env scripts/summarize.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "playwright": "^1.66.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.2",
+    "tsx": "^4.23.16",
+    "typescript": "5.7.2"
+  }
+}
