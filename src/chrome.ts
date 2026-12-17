@@ -40,19 +40,32 @@ export function launch(userDataDir: string, url = 'about:blank'): ChildProcess {
     });
 }
 
+/** Resolves true once the child exits, or false after timeoutMs. **/
+function waitForExit(child: ChildProcess, timeoutMs: number): Promise<boolean> {
+    if (child.exitCode !== null || child.signalCode !== null) return Promise.resolve(true);
+    return Promise.race([
+        new Promise<boolean>((r) => child.once('exit', () => r(true))),
+        sleep(timeoutMs).then(() => false),
+    ]);
+}
+
 /** Kills an instance of Chrome. **/
 export async function kill(child: ChildProcess): Promise<void> {
-    if (child.exitCode !== null || child.pid === undefined) return;
+    if (child.exitCode !== null || child.signalCode !== null || child.pid === undefined) return;
     if (process.platform === 'win32') {
-        spawn('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+        // Without /F, taskkill asks the windows to close, so Chrome shuts down cleanly and
+        // flushes cookies to disk. A forced kill loses the session written by `npm run auth`.
+        // No /T here: with it, taskkill won't signal the parent while its (windowless) children run.
+        spawn('taskkill', ['/PID', String(child.pid)], { stdio: 'ignore' });
+        if (!(await waitForExit(child, 5000))) {
+            spawn('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+            await waitForExit(child, 1000);
+        }
     }
     else {
         child.kill('SIGTERM');
+        await waitForExit(child, 1000);
     }
-    await Promise.race([
-        new Promise((r) => child.once('exit', r)),
-        sleep(1000)
-    ])
     // Wait a sec for the OS to release lock
     await sleep(1000)
 }
