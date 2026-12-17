@@ -55,7 +55,7 @@ To compare heaps, measure both apps by hand, the same way:
 1. Build the native app with the inspector enabled: `wails build -devtools`. Use this build only
    for heap snapshots; time runs with the normal `wails build`.
 2. Open each app to the Clients screen and wait a few seconds at idle.
-3. Native: right-click → Inspect. Web: Chrome DevTools. In both, Memory → Heap snapshot (this
+3. Native: press Ctrl+Shift+F12 (the devtools build has no right-click menu). Web: Chrome DevTools. In both, Memory → Heap snapshot (this
    runs a GC first).
 4. Take three snapshots per app and report the median.
 

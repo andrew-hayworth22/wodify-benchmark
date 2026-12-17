@@ -159,3 +159,4 @@ vite.config.ts.timestamp-*
 .idea
 profiles/*
 results/*
+!results/*.jsonl
