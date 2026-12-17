@@ -44,6 +44,5 @@ export const config = {
     },
     idleMs: Number(env('IDLE_MS', '5000')),
     runTimeoutMs: Number(env('RUNTIME_MS', '60000')),
-    cdpPort: Number(env('CDP_PORT', '9222')),
 }
 

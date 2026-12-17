@@ -53,9 +53,6 @@ function waitForExit(child: ChildProcess, timeoutMs: number): Promise<boolean> {
 export async function kill(child: ChildProcess): Promise<void> {
     if (child.exitCode !== null || child.signalCode !== null || child.pid === undefined) return;
     if (process.platform === 'win32') {
-        // Without /F, taskkill asks the windows to close, so Chrome shuts down cleanly and
-        // flushes cookies to disk. A forced kill loses the session written by `npm run auth`.
-        // No /T here: with it, taskkill won't signal the parent while its (windowless) children run.
         spawn('taskkill', ['/PID', String(child.pid)], { stdio: 'ignore' });
         if (!(await waitForExit(child, 5000))) {
             spawn('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
@@ -72,21 +69,6 @@ export async function kill(child: ChildProcess): Promise<void> {
 
 function devToolsPortFile(userDataDir: string): string {
     return path.join(userDataDir, 'DevToolsActivePort');
-}
-
-/** Waits for a CDP endpoint on a known port, e.g. the native app's WebView2 started with CDP_PORT. **/
-export async function waitForCdpOnPort(port: number, timeoutMs = 20_000): Promise<string> {
-    const url = `http://127.0.0.1:${port}`;
-    const deadline = Date.now() + timeoutMs;
-
-    while (Date.now() < deadline) {
-        try {
-            const res = await fetch(`${url}/json/version`);
-            if (res.ok) return url;
-        } catch {}
-        await sleep(100);
-    }
-    throw new Error(`CDP endpoint on port ${port} did not come up within ${timeoutMs}ms`);
 }
 
 /** Waits for the Chrome using this profile to write its CDP port, then for that endpoint to respond. **/

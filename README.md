@@ -11,10 +11,10 @@ It measures:
 
 Cold and warm cache are measured separately.
 
-Windows gives the cleaner comparison: WebView2 and Chrome share an engine, and Playwright can
-attach to both.
+Windows gives the cleaner comparison: WebView2 and Chrome share an engine, and process memory is
+exact. macOS works, but memory is an upper bound.
 
-macOS works, but native heap readings aren't available and memory is an upper bound.
+The JS heap is recorded for the web app only; measure the native heap by hand.
 See [docs/method.md](docs/method.md).
 
 ## Requirements

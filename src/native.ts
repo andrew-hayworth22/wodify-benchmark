@@ -3,12 +3,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { chromium } from 'playwright';
 import { config } from './config.ts';
-import { collectGarbage, jsHeapUsed } from './metrics/cdp.ts';
 import { measureTreeMemory, snapshotWebKitPids } from './metrics/memory.ts';
 import type { CacheMode, RunResult } from './types.ts';
-import { kill, waitForCdpOnPort } from './chrome.ts';
+import { kill } from './chrome.ts';
 
 export interface NativeRunOptions {
     mode: CacheMode;
@@ -65,10 +63,6 @@ export async function runNative(opts: NativeRunOptions): Promise<RunResult> {
     const webkitBaseline = await snapshotWebKitPids();
 
     const env: NodeJS.ProcessEnv = { ...process.env, WODIFY_BENCH_OUT: benchOut };
-    if (process.platform === 'win32') {
-        // WebView2 is Chromium: this lets Playwright attach for heap readings.
-        env.WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = `--remote-debugging-port=${config.cdpPort}`;
-    }
 
     const result: RunResult = {
         target: 'native',
@@ -103,20 +97,6 @@ export async function runNative(opts: NativeRunOptions): Promise<RunResult> {
         result.networkBytes = lines.filter((l) => l.name === 'net_bytes').at(-1)?.value;
 
         await sleep(config.idleMs);
-
-        if (process.platform === 'win32') {
-            const browser = await chromium.connectOverCDP(await waitForCdpOnPort(config.cdpPort));
-            const ctx = browser.contexts()[0];
-            const page = ctx?.pages()[0];
-            if (page) {
-                const cdp = await ctx.newCDPSession(page);
-                await collectGarbage(cdp);
-                result.jsHeapUsedBytes = await jsHeapUsed(cdp);
-            }
-            // Deliberately no browser.close(): over CDP it can close the target itself, which would
-            // tear down the app's webview before the memory reading. The app is killed below.
-            void browser;
-        }
 
         result.memory = await measureTreeMemory(
             app.pid!,

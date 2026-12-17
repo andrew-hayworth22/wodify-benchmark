@@ -33,11 +33,34 @@ These are not perfectly symmetric, but give an idea of how each application load
 
 ## Memory
 
-Read after `IDLE_MS` at idle, after a forced GC where CDP is available.
+Read after `IDLE_MS` at idle.
 - **Windows:** sum of private bytes across the app's whole process tree (Chrome: browser,
   renderer, GPU, utility; Wails: the app plus `msedgewebview2.exe` children).
 - **macOS:** sum of RSS across the processes **plus** WebKit helper processes that appeared after
   launch. RSS double-counts shared pages, so Mac memory numbers are an upper bound.
+
+Process memory is the headline number. The JS heap is part of it.
+
+## JS heap
+
+- **Web:** recorded on every run, over CDP, after a forced GC (`jsHeapUsedBytes`).
+- **Native:** not recorded, on either platform.
+  - macOS: WKWebView doesn't speak CDP.
+  - Windows: WebView2 is Chromium, but Wails' WebView2 loader clears
+    `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` at startup, and Wails has no option for extra browser
+    arguments, so the webview can't be started with a remote debugging port.
+
+To compare heaps, measure both apps by hand, the same way:
+
+1. Build the native app with the inspector enabled: `wails build -devtools`. Use this build only
+   for heap snapshots; time runs with the normal `wails build`.
+2. Open each app to the Clients screen and wait a few seconds at idle.
+3. Native: right-click → Inspect. Web: Chrome DevTools. In both, Memory → Heap snapshot (this
+   runs a GC first).
+4. Take three snapshots per app and report the median.
+
+Compare these snapshots with each other, not with the automated web `jsHeapUsedBytes`: a
+snapshot's size is close to it but not the same measurement.
 
 ## Fairness points
 
